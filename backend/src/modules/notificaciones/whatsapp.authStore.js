@@ -48,17 +48,25 @@ async function useMySQLAuthState(pool) {
     state: {
       creds,
       keys: {
+        // Una sola consulta con IN (...) en vez de un SELECT por clave:
+        // evita agotar el pool de conexiones que comparte con la API.
         get: async (type, ids) => {
           const data = {};
-          await Promise.all(
-            ids.map(async (id) => {
-              let value = await leer(`${type}-${id}`);
-              if (type === 'app-state-sync-key' && value) {
-                value = proto.Message.AppStateSyncKeyData.fromObject(value);
-              }
-              data[id] = value;
-            })
-          );
+          if (ids.length === 0) return data;
+          const claves = ids.map((id) => `${type}-${id}`);
+          const [filas] = await pool.query('SELECT id, data FROM whatsapp_auth WHERE id IN (?)', [claves]);
+          const porClave = new Map(filas.map((f) => [f.id, f.data]));
+          for (const id of ids) {
+            let value = null;
+            const crudo = porClave.get(`${type}-${id}`);
+            if (crudo) {
+              try { value = JSON.parse(crudo, BufferJSON.reviver); } catch { value = null; }
+            }
+            if (type === 'app-state-sync-key' && value) {
+              value = proto.Message.AppStateSyncKeyData.fromObject(value);
+            }
+            data[id] = value;
+          }
           return data;
         },
         set: async (data) => {

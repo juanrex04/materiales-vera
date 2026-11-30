@@ -1,6 +1,6 @@
 const makeWASocket = require('@whiskeysockets/baileys').default;
 const { DisconnectReason, Browsers, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
-const { useMySQLAuthState } = require('./whatsappAuthStore');
+const { useMySQLAuthState } = require('./whatsapp.authStore');
 const qrcode = require('qrcode');
 const pino = require('pino');
 
@@ -47,6 +47,24 @@ const CODIGOS_TERMINALES = [
   DisconnectReason.forbidden,
   DisconnectReason.connectionReplaced,
 ];
+
+// La versión del protocolo se consulta por red; se cachea 12 h para no
+// repetir la llamada en cada reconexión (p. ej. tras un 515).
+const TTL_VERSION_MS = 12 * 60 * 60 * 1000;
+let versionCache = null;
+let versionCacheEn = 0;
+
+async function obtenerVersionBaileys() {
+  if (versionCache && Date.now() - versionCacheEn < TTL_VERSION_MS) return versionCache;
+  try {
+    const { version } = await fetchLatestBaileysVersion();
+    versionCache = version;
+    versionCacheEn = Date.now();
+  } catch (e) {
+    console.warn('[WhatsApp] No se pudo consultar la versión de Baileys:', e.message);
+  }
+  return versionCache || undefined; // undefined = versión por defecto de la librería
+}
 
 function configurarSocket(socketIo) {
   io = socketIo;
@@ -138,7 +156,7 @@ async function iniciarSesion() {
   const { state, saveCreds, clearAuth } = await useMySQLAuthState(dbPool);
   authStore = { saveCreds, clearAuth };
 
-  const { version } = await fetchLatestBaileysVersion();
+  const version = await obtenerVersionBaileys();
 
   sock = makeWASocket({
     auth: state,

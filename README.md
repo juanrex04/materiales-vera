@@ -30,8 +30,14 @@ Aplicación full-stack (Vue 3 + Node.js/Express + MySQL) pensada para un uso int
 
 ```
 ├── backend/               # API REST en Express
-│   ├── server.js          # Punto de entrada
-│   ├── db.js              # Conexión a la base de datos
+│   ├── server.js          # Punto de entrada (HTTP + socket.io + WhatsApp/cron)
+│   ├── src/
+│   │   ├── app.js         # Express: middlewares y montaje de módulos
+│   │   ├── socket.js      # socket.io (solo admins)
+│   │   ├── config/        # env.js (variables, zona horaria) y db.js (pool único)
+│   │   ├── middlewares/   # auth, validación y manejo de errores
+│   │   └── modules/       # auth, colaboradores, vehiculos, checklists, notificaciones
+│   ├── tests/             # Vitest + Supertest
 │   ├── database.sql       # Esquema + seed (MySQL local)
 │   └── .env.example       # Plantilla de variables de entorno
 ├── frontend/              # SPA en Vue 3
@@ -40,6 +46,7 @@ Aplicación full-stack (Vue 3 + Node.js/Express + MySQL) pensada para un uso int
 │   └── .env.example       # Plantilla de variables de entorno
 ├── deploy/                # Blueprint de Render (backend + frontend)
 │   ├── schema_remoto.sql  # Esquema SQL
+│   ├── migraciones/       # Cambios a aplicar sobre una base existente
 │   └── GUIA_RENDER.md     
 └── render.yaml            
 ```
@@ -64,7 +71,7 @@ cd materiales-vera
 mysql -u <usuario> -p < backend/database.sql
 ```
 
-Esto crea la base `materiales_vera`, sus 6 tablas y el usuario administrador inicial.
+Esto crea la base `materiales_vera`, sus tablas y el usuario administrador inicial.
 
 ### 3. Backend
 
@@ -88,6 +95,8 @@ Edita `backend/.env` con los datos de tu base de datos y un `JWT_SECRET` propio.
 | `DB_SSL` | `true` solo si la base de datos exige TLS|
 | `JWT_SECRET` | Secreto para firmar los tokens (genera uno largo y aleatorio) |
 | `CORS_ORIGIN` | Orígenes permitidos separados por coma (ej. `http://localhost:5173`) |
+| `APP_TZ` | Zona horaria de la operación (por defecto `America/Bogota`) |
+| `DB_TZ_OFFSET` | Desfase para `CURRENT_DATE()` en la BD (por defecto `-05:00`) |
 
 ### 4. Frontend
 

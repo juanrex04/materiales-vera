@@ -19,6 +19,7 @@ const tokenConductor = jwt.sign(
 
 let llamadas = [];
 const queryOriginal = pool.query;
+const getConnectionOriginal = pool.getConnection;
 
 beforeEach(() => {
   llamadas = [];
@@ -32,10 +33,19 @@ beforeEach(() => {
     if (tipo === 'INSERT') return [{ insertId: 999, affectedRows: 1 }];
     return [{ affectedRows: 1 }];
   };
+  // Las transacciones usan una conexión dedicada: se simula delegando en pool.query
+  pool.getConnection = async () => ({
+    query: (sql, params) => pool.query(sql, params),
+    beginTransaction: async () => {},
+    commit: async () => {},
+    rollback: async () => {},
+    release: () => {}
+  });
 });
 
 afterAll(() => {
   pool.query = queryOriginal;
+  pool.getConnection = getConnectionOriginal;
 });
 
 function api(metodo, ruta, body, token = tokenAdmin) {

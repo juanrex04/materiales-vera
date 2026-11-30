@@ -124,8 +124,9 @@ CREATE TABLE IF NOT EXISTS checklists_diarios (
   `observaciones` text,
   `apto_para_trabajar` tinyint(1) DEFAULT '0',
   PRIMARY KEY (`id`),
-  KEY `vehiculo_id` (`vehiculo_id`),
-  KEY `colaborador_id` (`colaborador_id`),
+  UNIQUE KEY `uq_checklist_vehiculo_fecha` (`vehiculo_id`, `fecha`),
+  UNIQUE KEY `uq_checklist_colaborador_fecha` (`colaborador_id`, `fecha`),
+  KEY `idx_checklist_fecha` (`fecha`, `hora`),
   CONSTRAINT `checklists_diarios_ibfk_1` FOREIGN KEY (`vehiculo_id`) REFERENCES `vehiculos` (`id`),
   CONSTRAINT `checklists_diarios_ibfk_2` FOREIGN KEY (`colaborador_id`) REFERENCES `colaboradores` (`id`)
 );
@@ -185,3 +186,16 @@ CREATE TABLE IF NOT EXISTS notificaciones_enviadas (
   UNIQUE KEY `unique_notificacion` (`vehiculo_id`, `tipo_documento`, `fecha_notificacion`),
   CONSTRAINT `notificaciones_enviadas_ibfk_1` FOREIGN KEY (`vehiculo_id`) REFERENCES `vehiculos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+-- ------------------------------------------------------------
+-- TABLA: configuracion_whatsapp
+-- Ajustes del sistema de alertas WhatsApp (hora del reporte diario)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS configuracion_whatsapp (
+  `id` int NOT NULL DEFAULT 1,
+  `hora_reporte` varchar(5) NOT NULL DEFAULT '09:00',
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` timestamp DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+INSERT IGNORE INTO configuracion_whatsapp (id, hora_reporte, activo) VALUES (1, '09:00', 1);
