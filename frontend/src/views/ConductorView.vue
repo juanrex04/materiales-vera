@@ -72,99 +72,23 @@
           </div>
           <div v-if="vehiculoSeleccionado" class="checklist-box">
             <p class="instruccion">Marque la casilla únicamente si el elemento se encuentra en <strong>BUEN
-                ESTADO</strong>.</p>
+                ESTADO</strong>. Lo que quede sin marcar se reportará como <strong>falla o no presente</strong>.
+              Los puntos <span class="etiqueta-critico">Crítico</span> dejan el vehículo en Mantenimiento si fallan.</p>
 
-            <h4 class="categoria-titulo">LUCES Y SEGURIDAD</h4>
-            <div class="grid-checkboxes">
-              <label class="check-item"><input type="checkbox" v-model="formulario.luces_frontales"> Frontales
-                (Altas/Bajas)</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.luces_traseras"> Traseras de
-                trabajo</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.direccionales_delanteras">
-                Direccionales delanteras</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.direccionales_traseras">
-                Direccionales traseras</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.espejos_laterales"> Espejos
-                laterales</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.alarma_retroceso"> Alarma de
-                retroceso</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.pito"> Pito</label>
-            </div>
-
-            <h4 class="categoria-titulo">CABINA Y FRENOS</h4>
-            <div class="grid-checkboxes">
-              <label class="check-item"><input type="checkbox" v-model="formulario.freno_servicio"> Freno de
-                servicio</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.freno_emergencia"> Freno de
-                emergencia</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.direccion_suspension">
-                Dirección/Suspensión</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.cinturon_seguridad"> Cinturón de
-                seguridad</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.vidrio_frontal"> Vidrio
-                frontal</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.limpia_brisas"> Limpia brisas</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.silleteria"> Silletería y
-                tapicería</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.indicadores_tablero"> Indicadores
-                (Tablero)</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.baterias_cables"> Baterías y
-                cables</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.presion_aire"> Presión de
-                aire</label>
-            </div>
-
-            <h4 class="categoria-titulo">MECÁNICA Y VOLCO</h4>
-            <div class="grid-checkboxes">
-              <label class="check-item"><input type="checkbox" v-model="formulario.llantas_estado"> Llantas en buen
-                estado</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.fugas_hidraulicas"> Sin fugas
-                hidráulicas</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.pasadores_suspension"> Pasadores de
-                suspensión</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.fugas_aire"> Sin fugas de
-                aire</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.grapas_chasis"> Grapas/Anclajes
-                chasis</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.cadena_cardan"> Cadena del
-                cardán</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.acoples_rapidos"> Acoples
-                rápidos</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.mangueras"> Mangueras</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.estado_volco"> Estado general del
-                volco</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.soporte_volco"> Soporte del volco
-                (Gato)</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.tanque_combustible"> Tanque de
-                combustible</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.motor"> Motor</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.sistema_cargado"> Sistema de
-                cargado</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.ganchos_compuerta"> Ganchos
-                compuerta</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.soportes_buge"> Soportes buje
-                volco</label>
-            </div>
-
-            <h4 class="categoria-titulo">DOCUMENTOS Y KIT CARRETERA</h4>
-            <div class="grid-checkboxes">
-              <label class="check-item"><input type="checkbox" v-model="formulario.documentos"> Documentos al
-                día</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.gato"> Gato</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.cruceta"> Cruceta</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.taco"> Taco</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.caja_herramientas"> Caja de
-                herramientas</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.llanta_repuesto"> Llanta de
-                repuesto</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.linterna"> Linterna</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.senales_carretera"> Señales
-                (Triángulos)</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.botiquin"> Botiquín Primeros
-                Auxilios</label>
-              <label class="check-item"><input type="checkbox" v-model="formulario.extintor"> Extintor (10 lbs
-                PQS)</label>
-            </div>
+            <template v-for="categoria in CATEGORIAS_CHECKLIST" :key="categoria.titulo">
+              <h4 class="categoria-titulo">
+                {{ categoria.titulo }}
+                <span class="categoria-conteo">{{ marcadosEn(categoria) }}/{{ categoria.items.length }}</span>
+              </h4>
+              <div class="grid-checkboxes">
+                <label v-for="item in categoria.items" :key="item.campo"
+                  :class="['check-item', { 'check-item--ok': formulario[item.campo], 'check-item--critico': item.critico }]">
+                  <input type="checkbox" v-model="formulario[item.campo]">
+                  <span class="check-item-texto">{{ item.label }}</span>
+                  <span v-if="item.critico" class="etiqueta-critico">Crítico</span>
+                </label>
+              </div>
+            </template>
 
             <div class="form-group" style="margin-top: 2rem;">
               <label for="observaciones">Novedades u Observaciones (Fallas encontradas):</label>
@@ -172,7 +96,18 @@
                 placeholder="Si dejó alguna casilla sin marcar, explique el motivo aquí..."></textarea>
             </div>
 
-            <div class="modal-actions" style="margin-top: 1.5rem;">
+            <div class="checklist-barra-envio">
+              <div class="checklist-progreso" aria-live="polite">
+                <div class="checklist-progreso-texto">
+                  <strong>{{ totalMarcados }} de {{ ITEMS_CHECKLIST.length }}</strong> en buen estado
+                  <span v-if="itemsSinMarcar.length" class="checklist-progreso-fallas">
+                    · {{ itemsSinMarcar.length }} como falla/no presente
+                  </span>
+                </div>
+                <div class="checklist-progreso-barra">
+                  <div class="checklist-progreso-relleno" :style="{ width: porcentajeMarcados + '%' }"></div>
+                </div>
+              </div>
               <button type="submit" class="btn-primary" :disabled="guardando">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                 {{ guardando ? 'Guardando Reporte...' : 'Firmar y Enviar Checklist' }}
@@ -186,11 +121,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { decodificarToken } from '@/auth';
 import { peticion } from '@/api';
 import ErrorBanner from '@/components/ErrorBanner.vue';
-import { mostrarAlerta, mostrarToast } from '@/utils/alertas';
+import { mostrarAlerta, mostrarToast, confirmarEnvioChecklist } from '@/utils/alertas';
+import { CATEGORIAS_CHECKLIST, ITEMS_CHECKLIST, formularioChecklistVacio } from '@/utils/checklistItems';
 
 const usuario = decodificarToken()
 const nombreUsuario = ref(usuario?.nombre || '');
@@ -205,16 +141,13 @@ const checklistEnviado = ref(false);
 // NUEVO: Variable para guardar toda la información del vehículo actual (incluyendo SOAT/Tecno)
 const vehiculoActual = ref(null);
 
-const formulario = ref({
-  vehiculo_id: '', luces_frontales: false, luces_traseras: false, direccionales_delanteras: false, direccionales_traseras: false,
-  espejos_laterales: false, alarma_retroceso: false, pito: false, freno_servicio: false, freno_emergencia: false,
-  direccion_suspension: false, cinturon_seguridad: false, vidrio_frontal: false, limpia_brisas: false, silleteria: false,
-  indicadores_tablero: false, baterias_cables: false, presion_aire: false, llantas_estado: false, fugas_hidraulicas: false,
-  pasadores_suspension: false, fugas_aire: false, grapas_chasis: false, cadena_cardan: false, acoples_rapidos: false, mangueras:
-    false, estado_volco: false, soporte_volco: false, tanque_combustible: false, motor: false, sistema_cargado: false,
-  ganchos_compuerta: false, soportes_buge: false, documentos: false, gato: false, cruceta: false, taco: false, caja_herramientas:
-    false, llanta_repuesto: false, linterna: false, senales_carretera: false, botiquin: false, extintor: false, observaciones: ''
-});
+const formulario = ref(formularioChecklistVacio());
+
+// Progreso de la inspección (sin marcar = falla o no presente)
+const itemsSinMarcar = computed(() => ITEMS_CHECKLIST.filter(item => !formulario.value[item.campo]));
+const totalMarcados = computed(() => ITEMS_CHECKLIST.length - itemsSinMarcar.value.length);
+const porcentajeMarcados = computed(() => Math.round((totalMarcados.value / ITEMS_CHECKLIST.length) * 100));
+const marcadosEn = (categoria) => categoria.items.filter(item => formulario.value[item.campo]).length;
 // NUEVO: Función para poner la fecha bonita (Ej: 15 de Agosto de 2026)
 const formatearFecha = (fecha) => {
   if (!fecha) return 'No registrada';
@@ -274,6 +207,12 @@ const seleccionarVehiculo = () => {
 };
 
 const enviarChecklist = async () => {
+  // El conductor confirma qué quedará reportado como falla antes de firmar
+  if (itemsSinMarcar.value.length > 0) {
+    const confirmado = await confirmarEnvioChecklist(itemsSinMarcar.value);
+    if (!confirmado) return;
+  }
+
   guardando.value = true;
   errorMensaje.value = '';
   try {

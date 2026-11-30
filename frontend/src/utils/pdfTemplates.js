@@ -1,3 +1,7 @@
+import { ITEMS_CHECKLIST } from './checklistItems.js';
+
+// Puntos del checklist con la redacción completa que va en los reportes PDF
+// (las claves coinciden con utils/checklistItems.js y con el backend).
 export const CATEGORIAS_REVISION = [
   {
     titulo: 'LUCES Y SEGURIDAD',
@@ -63,20 +67,75 @@ export const CATEGORIAS_REVISION = [
   }
 ];
 
+
+
+// ============================================================
+// CONFIGURACIÓN GENERAL
+// ============================================================
+
+// Puntos críticos: misma fuente que la vista del conductor (y CAMPOS_CRITICOS del backend)
+const CAMPOS_CRITICOS = new Set(ITEMS_CHECKLIST.filter(i => i.critico).map(i => i.campo));
+
+// A4 horizontal: 842 x 595 pt
+const MARGEN = 18;
+const ANCHO_UTIL = 842 - MARGEN * 2;
+
+const COLOR = {
+  marca: '#1e3a8a',
+  texto: '#0f172a',
+  suave: '#475569',
+  borde: '#cbd5e1',
+  fondoInfo: '#f1f5f9',
+  ok: '#16a34a',
+  okFondo: '#dcfce7',
+  falla: '#dc2626',
+  fallaFondo: '#fee2e2',
+  sinDato: '#f1f5f9',
+};
+
+const TEXTO_FALLA = 'FALLA';
+
 const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
 ];
+const DIAS_CORTOS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+
+// ============================================================
+// FECHAS ('YYYY-MM-DD' en UTC para evitar desfases de zona horaria)
+// ============================================================
+function aISO(fecha) {
+  return String(fecha || '').split('T')[0];
+}
+
+function parseISO(iso) {
+  const [a, m, d] = aISO(iso).split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d));
+}
+
+function formatISO(fecha) {
+  return fecha.toISOString().slice(0, 10);
+}
+
+function sumarDias(fecha, dias) {
+  const f = new Date(fecha);
+  f.setUTCDate(f.getUTCDate() + dias);
+  return f;
+}
 
 function formatearFechaLarga(fecha) {
   if (!fecha) return 'No registrada';
-  const texto = String(fecha).split('T')[0];
+  const texto = aISO(fecha);
   const partes = texto.split('-');
   if (partes.length !== 3) return texto;
-  const [, m, d] = partes;
-  const mes = MESES[parseInt(m) - 1];
+  const mes = MESES[parseInt(partes[1]) - 1];
   if (!mes) return texto;
-  return `${parseInt(d)} de ${mes} de ${partes[0]}`;
+  return `${parseInt(partes[2])} de ${mes} de ${partes[0]}`;
+}
+
+function formatearFechaCorta(iso) {
+  const [, m, d] = aISO(iso).split('-');
+  return `${d}/${m}`;
 }
 
 function fechaGeneracion() {
@@ -85,6 +144,18 @@ function fechaGeneracion() {
   return `${pad(a.getDate())}/${pad(a.getMonth() + 1)}/${a.getFullYear()} ${pad(a.getHours())}:${pad(a.getMinutes())}`;
 }
 
+const horaCorta = (hora) => (hora ? String(hora).slice(0, 5) : '');
+
+// Primer nombre + primer apellido (para columnas estrechas)
+function nombreCorto(nombre) {
+  const partes = String(nombre || '').trim().split(/\s+/);
+  if (partes.length <= 2) return partes.join(' ');
+  return `${partes[0]} ${partes[partes.length >= 4 ? 2 : 1]}`;
+}
+
+// ============================================================
+// LOGO
+// ============================================================
 let logoCache = null;
 
 export async function precargarLogo() {
@@ -103,307 +174,414 @@ export async function precargarLogo() {
   return logoCache;
 }
 
-function makeHeader(logo, tituloDoc, numeroDoc) {
-  const fecha = fechaGeneracion();
+// ============================================================
+// BLOQUES COMUNES
+// ============================================================
+function encabezado(titulo, numeroDoc) {
   return [
     {
-      table: {
-        widths: ['12%', '*', '22%'],
-        body: [
-          [
-            logo ? { image: logo, width: 45, height: 45, fit: [45, 45], margin: [0, 2, 0, 0] } : '',
-            {
-              stack: [
-                { text: 'VERA S.A.S.', fontSize: 15, bold: true, color: '#1e3a8a', alignment: 'center' },
-                { text: 'Sistema de Gestión de Flota – Materiales Vera', fontSize: 7.5, color: '#475569', alignment: 'center', margin: [0, 2, 0, 0] }
-              ],
-              margin: [0, 6, 0, 0]
-            },
-            {
-              text: [
-                { text: 'N° Doc: ', bold: true, fontSize: 7.5 },
-                { text: numeroDoc + '\n', fontSize: 7.5 },
-                { text: 'Generado: ', bold: true, fontSize: 7.5 },
-                { text: fecha, fontSize: 7.5 }
-              ],
-              alignment: 'right',
-              margin: [0, 5, 0, 0]
-            }
-          ]
-        ]
-      },
-      layout: 'noBorders',
-      margin: [0, 0, 0, 3]
+      columns: [
+        logoCache
+          ? { image: logoCache, fit: [46, 46], width: 60 }
+          : { text: '', width: 60 },
+        {
+          width: '*',
+          stack: [
+            { text: 'VERA S.A.S.', fontSize: 15, bold: true, color: COLOR.marca, alignment: 'center' },
+            { text: titulo, fontSize: 11, bold: true, color: COLOR.texto, alignment: 'center', margin: [0, 3, 0, 0] },
+          ],
+        },
+        {
+          width: 150,
+          alignment: 'right',
+          fontSize: 7.5,
+          color: COLOR.suave,
+          stack: [
+            { text: [{ text: 'N° Doc: ', bold: true }, numeroDoc] },
+            { text: [{ text: 'Generado: ', bold: true }, fechaGeneracion()], margin: [0, 2, 0, 0] },
+          ],
+        },
+      ],
+      columnGap: 8,
     },
-    { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 2, lineColor: '#1e3a8a' }], margin: [0, 0, 0, 5] }
+    { canvas: [{ type: 'line', x1: 0, y1: 0, x2: ANCHO_UTIL, y2: 0, lineWidth: 1.5, lineColor: COLOR.marca }], margin: [0, 6, 0, 8] },
   ];
 }
 
-function makeFooter() {
+function piePagina() {
   const fecha = fechaGeneracion();
-  return (currentPage, pageCount) => ({
+  return (paginaActual, totalPaginas) => ({
     columns: [
-      { text: `Generado por Materiales Vera – VERA S.A.S.  |  ${fecha}`, fontSize: 7, color: '#78716c', margin: [15, 0, 0, 0] },
-      { text: `Página ${currentPage} de ${pageCount}`, fontSize: 7, color: '#78716c', alignment: 'right', margin: [0, 0, 15, 0] }
-    ]
+      { text: `Materiales Vera – VERA S.A.S.  |  Generado ${fecha}`, fontSize: 7, color: '#78716c' },
+      { text: `Página ${paginaActual} de ${totalPaginas}`, fontSize: 7, color: '#78716c', alignment: 'right' },
+    ],
+    margin: [MARGEN, 6, MARGEN, 0],
   });
 }
 
-function cellLabel(text) {
-  return { text, margin: [4, 3, 4, 3] };
-}
-
-function cellValue(text, fillColor) {
-  return { text, margin: [4, 3, 4, 3], fillColor: fillColor || undefined };
-}
-
-function cellOK() {
-  return { text: 'OK', alignment: 'center', bold: true, color: '#ffffff', fillColor: '#16a34a', margin: [4, 2, 4, 2] };
-}
-
-function cellERROR() {
-  return { text: 'ERROR', alignment: 'center', bold: true, color: '#ffffff', fillColor: '#dc2626', margin: [4, 2, 4, 2] };
-}
-
-function cellEmpty() {
-  return { text: '', alignment: 'center', fillColor: '#f8fafc', margin: [4, 2, 4, 2] };
-}
-
-const TABLE_LAYOUT = {
+const LAYOUT_TABLA = {
   hLineWidth: () => 0.5,
   vLineWidth: () => 0.5,
-  hLineColor: () => '#cbd5e1',
-  vLineColor: () => '#cbd5e1'
+  hLineColor: () => COLOR.borde,
+  vLineColor: () => COLOR.borde,
+  paddingTop: () => 1.5,
+  paddingBottom: () => 1.5,
 };
 
-const TABLE_LAYOUT_INFO = {
+// Matriz: filas más compactas para que una semana completa quepa en una página
+const LAYOUT_MATRIZ = {
+  ...LAYOUT_TABLA,
+  paddingTop: () => 0.2,
+  paddingBottom: () => 0,
+};
+
+const LAYOUT_INFO = {
   hLineWidth: () => 0.5,
   vLineWidth: () => 0.5,
   hLineColor: () => '#94a3b8',
-  vLineColor: () => '#94a3b8'
+  vLineColor: () => '#94a3b8',
 };
+
+function celdaDato(etiqueta, valor, fillColor) {
+  return { text: [{ text: `${etiqueta}: `, bold: true }, valor ?? ''], fillColor, margin: [4, 3, 4, 3] };
+}
+
+function celdaEstado(ok) {
+  return ok
+    ? { text: 'OK', alignment: 'center', bold: true, color: '#ffffff', fillColor: COLOR.ok }
+    : { text: TEXTO_FALLA, alignment: 'center', bold: true, color: '#ffffff', fillColor: COLOR.falla };
+}
+
+function etiquetaItem(item, fontSize) {
+  const critico = CAMPOS_CRITICOS.has(item.key);
+  return {
+    text: critico ? [item.label, { text: '  CRÍTICO', bold: true, fontSize: fontSize - 1.5, color: COLOR.falla }] : item.label,
+    fontSize,
+  };
+}
+
+function lineaFirma(titulo, subtitulo, ancho = 240) {
+  return {
+    width: '*',
+    stack: [
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: ancho, y2: 0, lineWidth: 0.6, lineColor: '#334155' }], margin: [0, 26, 0, 3] },
+      { text: titulo, bold: true, fontSize: 8 },
+      { text: subtitulo, fontSize: 7.5, color: COLOR.suave },
+    ],
+  };
+}
+
+function bloqueFirmas(izquierda, derecha) {
+  return {
+    columns: [lineaFirma(...izquierda), { width: 40, text: '' }, lineaFirma(...derecha)],
+    unbreakable: true,
+    margin: [0, 4, 0, 0],
+  };
+}
+
+// ============================================================
+// REPORTE INDIVIDUAL (una inspección, cabe en una página)
+// ============================================================
+function tablaCategorias(categorias, chk) {
+  const body = [];
+  categorias.forEach((cat) => {
+    body.push([
+      { text: cat.titulo, colSpan: 2, bold: true, fontSize: 7.5, color: '#ffffff', fillColor: COLOR.marca, margin: [3, 1, 3, 1] },
+      '',
+    ]);
+    cat.items.forEach((item) => {
+      const ok = !!chk[item.key];
+      body.push([
+        { ...etiquetaItem(item, 7.5), margin: [3, 0, 3, 0], fillColor: ok ? undefined : COLOR.fallaFondo },
+        { ...celdaEstado(ok), fontSize: 7 },
+      ]);
+    });
+  });
+  return { table: { widths: ['*', 40], body, dontBreakRows: true }, layout: LAYOUT_TABLA };
+}
 
 export function generarReporteIndividual(chk) {
   if (!chk) return null;
 
-  const logo = logoCache;
-  const numeroDoc = `INSP-${String(chk.placa).toUpperCase()}-${chk.fecha_formateada}`;
-  const apto = chk.apto_para_trabajar;
-  const resultColor = apto ? '#16a34a' : '#dc2626';
-  const resultText = apto ? 'VEHÍCULO APTO PARA TRABAJAR' : 'NO APTO – REQUIERE REVISIÓN';
+  const numeroDoc = `INSP-${String(chk.placa).toUpperCase()}-${aISO(chk.fecha_formateada)}`;
+  const apto = !!chk.apto_para_trabajar;
+  const items = CATEGORIAS_REVISION.flatMap(c => c.items);
+  const fallas = items.filter(i => !chk[i.key]);
+  const fallasCriticas = fallas.filter(i => CAMPOS_CRITICOS.has(i.key));
 
-  let total = 0, ok = 0;
-  CATEGORIAS_REVISION.forEach(c => c.items.forEach(i => { total++; if (chk[i.key]) ok++; }));
+  const content = [...encabezado('REPORTE DE INSPECCIÓN PREOPERACIONAL DE VEHÍCULO', numeroDoc)];
 
-  const content = [];
-
-  content.push(...makeHeader(logo, 'VERA S.A.S.', numeroDoc));
-
-  content.push({
-    text: 'REPORTE DE INSPECCIÓN PREOPERACIONAL DE VEHÍCULO',
-    fontSize: 12, bold: true, color: '#1e3a8a', alignment: 'center',
-    margin: [0, 0, 0, 6]
-  });
-
+  // Datos generales + resultado (la celda completa se colorea)
   content.push({
     table: {
-      widths: ['50%', '50%'],
+      widths: ['*', '*', '*', '*'],
       body: [
         [
-          cellValue([{ text: 'Conductor: ', bold: true }, chk.conductor], '#f1f5f9'),
-          cellValue([{ text: 'Vehículo: ', bold: true }, `${chk.placa} (${chk.marca})`], '#f1f5f9')
-        ],
-        [
-          cellValue([{ text: 'Fecha de Revisión: ', bold: true }, formatearFechaLarga(chk.fecha_formateada)]),
-          cellValue([{ text: 'Hora: ', bold: true }, chk.hora])
+          celdaDato('Conductor', chk.conductor, COLOR.fondoInfo),
+          celdaDato('Vehículo', `${chk.placa} (${chk.marca})`, COLOR.fondoInfo),
+          celdaDato('Fecha', formatearFechaLarga(chk.fecha_formateada), COLOR.fondoInfo),
+          celdaDato('Hora', horaCorta(chk.hora), COLOR.fondoInfo),
         ],
         [
           {
-            text: [
-              { text: 'Resultado: ', bold: true },
-              { text: ` ${resultText} `, bold: true, color: '#ffffff', fillColor: resultColor }
-            ],
-            colSpan: 2, margin: [4, 3, 4, 3]
+            text: apto ? 'RESULTADO: VEHÍCULO APTO PARA TRABAJAR' : 'RESULTADO: NO APTO – REQUIERE REVISIÓN',
+            colSpan: 2, bold: true, fontSize: 9.5, color: '#ffffff', fillColor: apto ? COLOR.ok : COLOR.falla,
+            alignment: 'center', margin: [4, 4, 4, 4],
           },
-          ''
-        ]
-      ]
+          '',
+          { text: [{ text: 'En buen estado: ', bold: true }, `${items.length - fallas.length} de ${items.length}`], fillColor: COLOR.okFondo, alignment: 'center', margin: [4, 4, 4, 4] },
+          { text: [{ text: 'Falla o no presente: ', bold: true }, String(fallas.length)], fillColor: fallas.length ? COLOR.fallaFondo : undefined, alignment: 'center', margin: [4, 4, 4, 4] },
+        ],
+      ],
     },
-    layout: TABLE_LAYOUT_INFO,
-    margin: [0, 0, 0, 6]
+    layout: LAYOUT_INFO,
+    margin: [0, 0, 0, 6],
   });
 
-  CATEGORIAS_REVISION.forEach((cat) => {
-    const body = [
-      [{ text: cat.titulo, colSpan: 2, bold: true, color: '#ffffff', fillColor: '#1e3a8a', margin: [4, 3, 4, 3] }, '']
-    ];
-    cat.items.forEach(item => {
-      body.push([
-        cellLabel(item.label),
-        chk[item.key] ? cellOK() : cellERROR()
-      ]);
+  // Resumen de fallas: lo primero que debe ver quien revisa
+  if (fallas.length) {
+    const lista = [];
+    fallas.forEach((i, idx) => {
+      const critico = CAMPOS_CRITICOS.has(i.key);
+      lista.push({ text: i.label, bold: critico });
+      if (critico) lista.push({ text: ' (crítico)', color: COLOR.falla, bold: true });
+      if (idx < fallas.length - 1) lista.push({ text: '   •   ', color: COLOR.suave });
     });
+
     content.push({
-      table: { widths: ['*', '12%'], body },
-      layout: TABLE_LAYOUT,
-      margin: [0, 2, 0, 2]
+      table: {
+        widths: ['*'],
+        body: [[{
+          stack: [
+            { text: 'Puntos reportados como FALLA o NO PRESENTE', bold: true, color: COLOR.falla, fontSize: 8.5, margin: [0, 0, 0, 2] },
+            { text: lista, fontSize: 8 },
+            ...(fallasCriticas.length
+              ? [{ text: `Incluye ${fallasCriticas.length} punto(s) crítico(s): el vehículo no queda apto y pasa a Mantenimiento.`, fontSize: 7.5, italics: true, color: COLOR.suave, margin: [0, 2, 0, 0] }]
+              : []),
+          ],
+          fillColor: '#fef2f2',
+          margin: [6, 4, 6, 4],
+        }]],
+      },
+      layout: { hLineWidth: () => 0, vLineWidth: (i) => (i === 0 ? 3 : 0), vLineColor: () => COLOR.falla },
+      margin: [0, 0, 0, 6],
     });
+  }
+
+  // Checklist en tres columnas para que quepa en una sola página
+  const [luces, cabina, mecanica, documentos] = CATEGORIAS_REVISION;
+  content.push({
+    columns: [
+      { width: '*', ...tablaCategorias([luces, cabina], chk) },
+      { width: '*', ...tablaCategorias([mecanica], chk) },
+      { width: '*', ...tablaCategorias([documentos], chk) },
+    ],
+    columnGap: 8,
+    margin: [0, 0, 0, 6],
   });
 
   content.push({
     table: {
-      widths: ['*', '*', '*'],
-      body: [[
-        { text: [{ text: 'Total puntos: ', bold: true }, total], alignment: 'center', margin: [4, 3, 4, 3] },
-        { text: [{ text: 'OK: ', bold: true }, ok], alignment: 'center', fillColor: '#dcfce7', margin: [4, 3, 4, 3] },
-        { text: [{ text: 'ERROR: ', bold: true }, total - ok], alignment: 'center', fillColor: '#fee2e2', margin: [4, 3, 4, 3] }
-      ]]
+      widths: ['*'],
+      body: [[{
+        text: [
+          { text: 'Novedades y observaciones del conductor: ', bold: true },
+          { text: chk.observaciones || 'Ninguna observación registrada.', italics: !chk.observaciones, color: chk.observaciones ? COLOR.texto : COLOR.suave },
+        ],
+        margin: [4, 3, 4, 3],
+      }]],
     },
-    layout: TABLE_LAYOUT_INFO,
-    margin: [0, 6, 0, 6]
+    layout: LAYOUT_INFO,
+    margin: [0, 0, 0, 2],
   });
 
-  content.push({
-    text: [
-      { text: 'Novedades y Observaciones del Conductor:\n', bold: true },
-      { text: chk.observaciones || 'Ninguna observación registrada.' }
-    ],
-    margin: [0, 0, 0, 4]
-  });
-
-  content.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 230, y2: 0, lineWidth: 0.5, lineColor: '#334155' }], margin: [0, 22, 0, 2] });
-  content.push({
-    columns: [
-      { width: '45%', text: [{ text: chk.conductor, bold: true }, '\nFirma del Conductor con Cédula'], fontSize: 8 },
-      { width: '10%', text: '' },
-      { width: '45%', text: [{ text: 'Administrador / Jefe de Operaciones', bold: true }, '\nFirma y sello'], fontSize: 8 }
-    ]
-  });
+  content.push(bloqueFirmas(
+    [chk.conductor, 'Firma del conductor y número de cédula'],
+    ['Administrador / Jefe de Operaciones', 'Firma y sello'],
+  ));
 
   return {
     pageSize: 'A4',
     pageOrientation: 'landscape',
-    pageMargins: [15, 15, 15, 25],
+    pageMargins: [MARGEN, MARGEN, MARGEN, 28],
     content,
-    footer: makeFooter(),
-    defaultStyle: { font: 'Roboto', fontSize: 9 }
+    footer: piePagina(),
+    defaultStyle: { font: 'Roboto', fontSize: 8.5, color: COLOR.texto },
+    info: { title: `Inspección ${chk.placa} ${aISO(chk.fecha_formateada)}`, author: 'VERA S.A.S.' },
   };
 }
 
-function obtenerValorMatriz(key, dia, checklists) {
-  const chk = checklists.find(c => {
-    const f = new Date(c.fecha_formateada + 'T12:00:00');
-    let ds = f.getDay();
-    ds = ds === 0 ? 7 : ds;
-    return ds === dia;
+// ============================================================
+// MATRIZ SEMANAL (una sección por cada semana lunes–domingo del rango)
+// ============================================================
+function semanasDelRango(fechaInicio, fechaFin) {
+  const inicio = parseISO(fechaInicio);
+  const fin = parseISO(fechaFin);
+  const diaSemana = (inicio.getUTCDay() + 6) % 7; // 0 = lunes
+  let lunes = sumarDias(inicio, -diaSemana);
+  const semanas = [];
+  while (lunes <= fin) {
+    semanas.push(Array.from({ length: 7 }, (_, i) => {
+      const fecha = sumarDias(lunes, i);
+      return { iso: formatISO(fecha), enRango: fecha >= inicio && fecha <= fin };
+    }));
+    lunes = sumarDias(lunes, 7);
+  }
+  return semanas;
+}
+
+function tablaSemana(dias, porFecha) {
+  const chkDe = (dia) => (dia.enRango ? porFecha.get(dia.iso) : undefined);
+  const celdaSinDato = (dia) => ({ text: dia.enRango ? '' : '—', alignment: 'center', color: '#94a3b8', fillColor: dia.enRango ? '#ffffff' : COLOR.sinDato });
+
+  const cabecera = [
+    { text: 'CONCEPTO', bold: true, fillColor: '#e2e8f0', margin: [3, 3, 3, 0] },
+    ...dias.map((dia, i) => ({
+      text: [{ text: DIAS_CORTOS[i], bold: true }, `\n${formatearFechaCorta(dia.iso)}`],
+      alignment: 'center', fillColor: dia.enRango ? '#e2e8f0' : COLOR.sinDato, color: dia.enRango ? COLOR.texto : '#94a3b8',
+    })),
+  ];
+
+  const filaMeta = (etiqueta, valor) => [
+    { text: etiqueta, bold: true, fillColor: COLOR.fondoInfo, margin: [3, 0, 3, 0] },
+    ...dias.map((dia) => {
+      const chk = chkDe(dia);
+      return chk
+        ? { text: valor(chk), alignment: 'center', fillColor: COLOR.fondoInfo, fontSize: 6.5 }
+        : { ...celdaSinDato(dia), fillColor: COLOR.fondoInfo };
+    }),
+  ];
+
+  const body = [
+    cabecera,
+    filaMeta('Conductor', (chk) => nombreCorto(chk.conductor)),
+    filaMeta('Hora / Resultado', (chk) => [
+      horaCorta(chk.hora),
+      { text: chk.apto_para_trabajar ? '  APTO' : '  NO APTO', bold: true, color: chk.apto_para_trabajar ? COLOR.ok : COLOR.falla },
+    ]),
+  ];
+
+  CATEGORIAS_REVISION.forEach((cat) => {
+    body.push([
+      { text: cat.titulo, colSpan: 8, bold: true, fontSize: 6.5, color: '#ffffff', fillColor: COLOR.marca, margin: [3, 0, 3, 0] },
+      '', '', '', '', '', '', '',
+    ]);
+    cat.items.forEach((item) => {
+      body.push([
+        { ...etiquetaItem(item, 6.5), margin: [3, 0, 3, 0] },
+        ...dias.map((dia) => {
+          const chk = chkDe(dia);
+          return chk ? { ...celdaEstado(!!chk[item.key]), fontSize: 6 } : celdaSinDato(dia);
+        }),
+      ]);
+    });
   });
-  if (!chk) return '';
-  return chk[key] ? 'OK' : 'ERROR';
+
+  return {
+    table: { headerRows: 1, dontBreakRows: true, widths: ['30%', '*', '*', '*', '*', '*', '*', '*'], body },
+    layout: LAYOUT_MATRIZ,
+    fontSize: 6.5,
+  };
 }
 
 export function generarMatrizSemanal(checklists, filtros, vehiculo) {
   if (!checklists || checklists.length === 0) return null;
 
-  const logo = logoCache;
   const placa = filtros.placa ? filtros.placa.toUpperCase() : 'TODAS';
-  const numeroDoc = `MAT-${filtros.fechaInicio}-${filtros.fechaFin}`;
-  const fechaSoat = vehiculo?.fecha_soat ? formatearFechaLarga(vehiculo.fecha_soat) : 'N/A';
-  const fechaTecno = vehiculo?.fecha_tecnomecanica ? formatearFechaLarga(vehiculo.fecha_tecnomecanica) : 'N/A';
-  const conductorFrec = checklists[0]?.conductor || '';
-  const diasLabels = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+  const numeroDoc = `MAT-${placa}-${filtros.fechaInicio}`;
+  const items = CATEGORIAS_REVISION.flatMap(c => c.items);
+
+  // Un checklist por vehículo y día (si hubiera duplicados antiguos se toma el primero)
+  const porFecha = new Map();
+  checklists.forEach((chk) => {
+    const iso = aISO(chk.fecha_formateada);
+    if (!porFecha.has(iso)) porFecha.set(iso, chk);
+  });
+
+  // Solo las semanas del rango que tienen al menos una inspección
+  const semanas = semanasDelRango(filtros.fechaInicio, filtros.fechaFin)
+    .filter((dias) => dias.some((d) => d.enRango && porFecha.has(d.iso)));
 
   const content = [];
 
-  content.push(...makeHeader(logo, 'VERA S.A.S.', numeroDoc));
+  semanas.forEach((dias, idx) => {
+    const desde = dias.find((d) => d.enRango).iso;
+    const hasta = [...dias].reverse().find((d) => d.enRango).iso;
 
-  content.push({
-    text: 'MATRIZ SEMANAL DE INSPECCIONES PREOPERACIONALES',
-    fontSize: 11, bold: true, color: '#1e3a8a', alignment: 'center',
-    margin: [0, 0, 0, 5]
-  });
-
-  content.push({
-    table: {
-      widths: ['50%', '50%'],
-      body: [
-        [
-          cellValue([{ text: 'PLACA DEL VEHÍCULO: ', bold: true }, placa], '#f1f5f9'),
-          cellValue([{ text: 'FECHA (Semana): ', bold: true }, `${formatearFechaLarga(filtros.fechaInicio)} al ${formatearFechaLarga(filtros.fechaFin)}`], '#f1f5f9')
-        ],
-        [
-          cellValue([{ text: 'SOAT Vence: ', bold: true }, fechaSoat]),
-          cellValue([{ text: 'TECNOMECÁNICA Vence: ', bold: true }, fechaTecno])
-        ]
-      ]
-    },
-    layout: TABLE_LAYOUT_INFO,
-    margin: [0, 0, 0, 5]
-  });
-
-  CATEGORIAS_REVISION.forEach((cat) => {
-    const subHeader = [
-      { text: 'CONCEPTO', bold: true, color: '#1e293b', fillColor: '#e2e8f0', margin: [3, 2, 3, 2], fontSize: 7.5 },
-      ...diasLabels.map(d => ({
-        text: d, bold: true, color: '#1e293b', fillColor: '#e2e8f0',
-        alignment: 'center', margin: [3, 2, 3, 2], fontSize: 7.5
-      }))
-    ];
-
-    const rows = cat.items.map(item => {
-      const cells = [{ text: item.label, margin: [3, 2, 3, 2], fontSize: 7.5 }];
-      for (let d = 1; d <= 7; d++) {
-        const val = obtenerValorMatriz(item.key, d, checklists);
-        if (val === 'OK') cells.push(cellOK());
-        else if (val === 'ERROR') cells.push(cellERROR());
-        else cells.push(cellEmpty());
-      }
-      return cells;
+    content.push({
+      stack: encabezado('MATRIZ SEMANAL DE INSPECCIONES PREOPERACIONALES', numeroDoc),
+      ...(idx > 0 ? { pageBreak: 'before' } : {}),
     });
 
     content.push({
       table: {
-        widths: ['34%', '*', '*', '*', '*', '*', '*', '*'],
-        body: [
-          [{ text: cat.titulo, colSpan: 8, bold: true, color: '#ffffff', fillColor: '#1e3a8a', margin: [3, 2, 3, 2], fontSize: 8 }, '', '', '', '', '', '', ''],
-          subHeader,
-          ...rows
-        ]
+        widths: ['*', '*', '*', '*'],
+        body: [[
+          celdaDato('Placa', placa, COLOR.fondoInfo),
+          celdaDato('Semana', `${formatearFechaCorta(desde)}/${desde.slice(0, 4)} al ${formatearFechaCorta(hasta)}/${hasta.slice(0, 4)}`, COLOR.fondoInfo),
+          celdaDato('SOAT vence', vehiculo?.fecha_soat ? formatearFechaLarga(vehiculo.fecha_soat) : 'N/A', COLOR.fondoInfo),
+          celdaDato('Tecnomecánica vence', vehiculo?.fecha_tecnomecanica ? formatearFechaLarga(vehiculo.fecha_tecnomecanica) : 'N/A', COLOR.fondoInfo),
+        ]],
       },
-      layout: TABLE_LAYOUT,
-      margin: [0, 2, 0, 2]
+      layout: LAYOUT_INFO,
+      fontSize: 7.5,
+      margin: [0, 0, 0, 4],
     });
-  });
 
-  const obsItems = [];
-  checklists.forEach(chk => {
-    if (chk.observaciones) {
-      obsItems.push({ text: `${formatearFechaLarga(chk.fecha_formateada)}: `, bold: true });
-      obsItems.push({ text: chk.observaciones + '\n' });
-    }
-  });
-  content.push({
-    text: [
-      { text: 'Observaciones de la Semana:\n', bold: true },
-      obsItems.length > 0 ? obsItems : 'Sin observaciones registradas.'
-    ],
-    margin: [0, 4, 0, 4]
-  });
+    content.push(tablaSemana(dias, porFecha));
 
-  content.push({ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 230, y2: 0, lineWidth: 0.5, lineColor: '#334155' }], margin: [0, 22, 0, 2] });
-  content.push({
-    columns: [
-      { width: '45%', text: [{ text: 'Realizado Por (Nombre):', bold: true }, `\n${conductorFrec}`], fontSize: 8 },
-      { width: '10%', text: '' },
-      { width: '45%', text: [{ text: 'Firma del Conductor Con Cédula:', bold: true }], fontSize: 8 }
-    ]
+    // Observaciones de la semana, una línea por día
+    const obs = dias
+      .filter((d) => d.enRango && porFecha.get(d.iso)?.observaciones)
+      .map((d) => {
+        const chk = porFecha.get(d.iso);
+        return {
+          text: [{ text: `${DIAS_CORTOS[dias.indexOf(d)]} ${formatearFechaCorta(d.iso)} – ${nombreCorto(chk.conductor)}: `, bold: true }, chk.observaciones],
+          margin: [0, 1, 0, 0],
+        };
+      });
+
+    // Resumen de la semana
+    const chkSemana = dias.filter((d) => d.enRango && porFecha.has(d.iso)).map((d) => porFecha.get(d.iso));
+    const fallasSemana = chkSemana.reduce((acc, chk) => acc + items.filter(i => !chk[i.key]).length, 0);
+    const noAptosSemana = chkSemana.filter((c) => !c.apto_para_trabajar).length;
+    const conductoresSemana = [...new Set(chkSemana.map((c) => c.conductor).filter(Boolean))];
+
+    // Pie de cada semana: observaciones a la izquierda y firmas a la derecha,
+    // para que cada hoja semanal quede firmada sin páginas adicionales
+    content.push({
+      columns: [
+        {
+          width: '50%',
+          stack: [
+            {
+              text: [
+                { text: 'Resumen: ', bold: true },
+                `${chkSemana.length} inspección(es) · ${fallasSemana} punto(s) en falla o no presente · ${noAptosSemana} día(s) NO APTO`,
+              ],
+              margin: [0, 0, 0, 2],
+            },
+            { text: 'Observaciones de la semana', bold: true, margin: [0, 0, 0, 1] },
+            ...(obs.length ? obs : [{ text: 'Sin observaciones registradas.', italics: true, color: COLOR.suave }]),
+          ],
+        },
+        lineaFirma(conductoresSemana.map(nombreCorto).join(', ') || '—', 'Conductor(es) – firma y cédula', 150),
+        lineaFirma('Administrador / Jefe de Operaciones', 'Revisado por – firma y sello', 150),
+      ],
+      columnGap: 14,
+      fontSize: 7,
+      margin: [0, 4, 0, 0],
+      unbreakable: true,
+    });
   });
 
   return {
     pageSize: 'A4',
     pageOrientation: 'landscape',
-    pageMargins: [15, 15, 15, 25],
+    pageMargins: [MARGEN, MARGEN, MARGEN, 28],
     content,
-    footer: makeFooter(),
-    defaultStyle: { font: 'Roboto', fontSize: 8 }
+    footer: piePagina(),
+    defaultStyle: { font: 'Roboto', fontSize: 7.5, color: COLOR.texto },
+    info: { title: `Matriz semanal ${placa}`, author: 'VERA S.A.S.' },
   };
 }
