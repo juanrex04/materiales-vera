@@ -277,9 +277,8 @@
 
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
-import pdfMake from 'pdfmake/build/pdfmake';
-import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { precargarLogo, generarReporteIndividual, generarMatrizSemanal } from '@/utils/pdfTemplates';
+import { obtenerPdfMake } from '@/utils/pdf';
 import { peticion } from '@/api';
 import { mostrarAlerta, mostrarToast } from '@/utils/alertas';
 import PaginadorTabla from '@/components/PaginadorTabla.vue';
@@ -289,8 +288,6 @@ import SkeletonTabla from '@/components/SkeletonTabla.vue';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import { iniciarCarga, detenerCarga } from '@/loading';
 import BaseModal from '@/components/BaseModal.vue';
-
-pdfMake.vfs = pdfFonts;
 
 const MESES = [
   'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -487,6 +484,7 @@ const generarPDFSemanal = async () => {
 
     const doc = generarMatrizSemanal(checklistsExportados.value, filtros.value, vehiculoSeleccionado.value);
     if (!doc) return;
+    const pdfMake = await obtenerPdfMake();
     pdfMake.createPdf(doc).download(`Matriz_Semanal_${filtros.value.placa.toUpperCase()}.pdf`);
     await mostrarToast('success', 'PDF semanal generado correctamente');
   } catch (error) {
@@ -505,6 +503,7 @@ const descargarPDF = async () => {
     const doc = generarReporteIndividual(checklistSeleccionado.value);
     if (!doc) return;
     const nombreArchivo = `Reporte_${checklistSeleccionado.value.placa}_${checklistSeleccionado.value.fecha_formateada}.pdf`;
+    const pdfMake = await obtenerPdfMake();
     pdfMake.createPdf(doc).download(nombreArchivo);
     await mostrarToast('success', 'Reporte generado correctamente');
   } catch (error) {

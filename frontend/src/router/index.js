@@ -1,14 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { decodificarToken } from '@/auth';
 import { iniciarCarga, detenerCarga } from '@/loading';
+// El login se carga de inmediato (es la primera pantalla); el resto de vistas
+// se descarga solo cuando se visita, para que la carga inicial sea más liviana.
 import LoginView from '../views/LoginView.vue';
-import DashboardView from '../views/DashboardView.vue';
-import VehiculosView from '../views/VehiculosView.vue';
-import ColaboradoresView from '../views/ColaboradoresView.vue';
-import ConductoresView from '../views/ConductorView.vue';
-import ChecklistAdminView from '../views/ChecklistAdminView.vue';
-import CambiarPasswordView from '../views/CambiarPasswordView.vue';
-import ConfiguracionWhatsAppView from '../views/ConfiguracionWhatsAppView.vue';
+const DashboardView = () => import('../views/DashboardView.vue');
+const VehiculosView = () => import('../views/VehiculosView.vue');
+const ColaboradoresView = () => import('../views/ColaboradoresView.vue');
+const ConductoresView = () => import('../views/ConductorView.vue');
+const ChecklistAdminView = () => import('../views/ChecklistAdminView.vue');
+const CambiarPasswordView = () => import('../views/CambiarPasswordView.vue');
+const ConfiguracionWhatsAppView = () => import('../views/ConfiguracionWhatsAppView.vue');
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

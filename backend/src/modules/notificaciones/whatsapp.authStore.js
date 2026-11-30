@@ -1,5 +1,14 @@
 const { initAuthCreds, BufferJSON, proto } = require('@whiskeysockets/baileys');
 
+// Filas por consulta en las escrituras agrupadas (evita superar max_allowed_packet)
+const TAMANO_LOTE = 100;
+
+const enLotes = (lista, tamano) => {
+  const lotes = [];
+  for (let i = 0; i < lista.length; i += tamano) lotes.push(lista.slice(i, i + tamano));
+  return lotes;
+};
+
 // Crea la tabla si no existe (se ejecuta una sola vez al iniciar sesión)
 async function asegurarTabla(pool) {
   await pool.query(`
@@ -37,10 +46,6 @@ async function useMySQLAuthState(pool) {
     }
   };
 
-  const eliminar = async (id) => {
-    await pool.query('DELETE FROM whatsapp_auth WHERE id = ?', [id]);
-  };
-
   const credsGuardadas = await leer('creds');
   const creds = credsGuardadas || initAuthCreds();
 
@@ -69,16 +74,30 @@ async function useMySQLAuthState(pool) {
           }
           return data;
         },
+        // Escrituras agrupadas: un INSERT múltiple y un DELETE con IN (...)
+        // por lote, en vez de una consulta por clave (Baileys puede guardar
+        // cientos de pre-keys de una vez al vincular el teléfono).
         set: async (data) => {
-          const tareas = [];
+          const filas = [];
+          const borrar = [];
           for (const categoria in data) {
             for (const id in data[categoria]) {
               const valor = data[categoria][id];
               const clave = `${categoria}-${id}`;
-              tareas.push(valor ? escribir(clave, valor) : eliminar(clave));
+              if (valor) filas.push([clave, JSON.stringify(valor, BufferJSON.replacer)]);
+              else borrar.push(clave);
             }
           }
-          await Promise.all(tareas);
+          await Promise.all([
+            ...enLotes(filas, TAMANO_LOTE).map((lote) => pool.query(
+              'INSERT INTO whatsapp_auth (id, data) VALUES ? ON DUPLICATE KEY UPDATE data = VALUES(data)',
+              [lote]
+            )),
+            ...enLotes(borrar, TAMANO_LOTE).map((lote) => pool.query(
+              'DELETE FROM whatsapp_auth WHERE id IN (?)',
+              [lote]
+            )),
+          ]);
         },
       },
     },
