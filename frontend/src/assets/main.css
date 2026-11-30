@@ -2948,6 +2948,76 @@ a.btn-nav {
   color: #475569;
 }
 
+/* Los indicadores son botones que filtran la lista */
+button.kpi {
+  appearance: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+button.kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.kpi-accion {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary-blue);
+}
+
+/* Indicador seleccionado: anillo del color del indicador */
+.kpi--activo {
+  box-shadow: 0 0 0 3px currentColor, var(--shadow-lg);
+}
+
+.kpi--activo .kpi-accion {
+  color: var(--text-muted);
+}
+
+.kpi--atenuado {
+  opacity: 0.6;
+}
+
+.kpi--atenuado:hover {
+  opacity: 1;
+}
+
+.kpi--vencido { color: var(--estado-vencido); }
+.kpi--proximo { color: var(--estado-proximo); }
+.kpi--ok { color: var(--estado-ok); }
+.kpi--mantenimiento { color: var(--estado-mantenimiento); }
+
+.alertas-quitar-filtro {
+  background: var(--bg-body);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.alertas-quitar-filtro:hover {
+  background: #e2e8f0;
+}
+
+.alerta-vehiculo--ok { border-left-color: var(--estado-ok); }
+
+.chip-doc--ok {
+  color: var(--estado-ok);
+  background: var(--estado-ok-bg);
+  border-color: var(--estado-ok-borde);
+}
+
 .kpi--vencido { border-top-color: var(--estado-vencido); }
 .kpi--vencido .kpi-valor { color: var(--estado-vencido); }
 .kpi--proximo { border-top-color: var(--estado-proximo); }
